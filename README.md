@@ -66,6 +66,32 @@ console.log(rms(lib.reduce(windows, 1, 2)) === rms(windows)) // true
 console.log(rms(new BigInt64Array())) // null
 ```
 
+## Reading the left channel from stereo summaries
+
+Output records are ordered by window, then by channel, with four int64 words per record (`[min, max, energy, count]`). For stereo (`channels = 2`), each window spans `2 × 4 = 8` words: channel `0` (left) starts at word offset `0`, and channel `1` (right) starts at word offset `4`. Stepping by `channels * 4` from `channel * 4` extracts one channel without touching the other. See `examples/stereo-left.mjs` for a runnable version.
+
+```js
+function readChannel(records, channels, channel) {
+  const windowStride = channels * 4
+  const out = []
+  for (let i = channel * 4; i < records.length; i += windowStride) {
+    out.push({ min: records[i], max: records[i + 1], energy: records[i + 2], count: records[i + 3] })
+  }
+  return out
+}
+
+// 5 stereo frames in 2-frame windows -> two full windows (count 2) and one short final window (count 1)
+const stereo = Int16Array.of(-4, 10, 6, -20, -1, 30, 2, -40, 5, 50)
+const left = readChannel(lib.envelope(stereo, 2, 2), 2, 0)
+// [{ min: -4n, max: 6n, energy: 52n, count: 2n },
+//  { min: -1n, max: 2n, energy: 5n, count: 2n },
+//  { min: 5n, max: 5n, energy: 25n, count: 1n }]
+
+const withRightPeak = stereo.slice()
+withRightPeak[5] = 32767 // right channel only; left-channel summaries are unchanged
+```
+
+
 ## Build from source
 
 Use [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16+ and LLVM's wasm-ld on PATH. The compiler is pre-alpha. Use an x86-64-v3 capable build host. On Windows install Visual Studio C++ Build Tools, the Windows SDK and lld-link. Use the C example as a native integration check.
