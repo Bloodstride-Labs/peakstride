@@ -42,10 +42,29 @@ In a browser, import the adapter from the served `web` directory and call `await
 ## Contract
 
 - `envelope(pcm, channels, framesPerBin)` accepts interleaved signed 16-bit samples in an Int16Array. A frame has one sample per channel. Use 1–64 channels and a positive uint32 window size. Partial frames are invalid. A short final window retains its actual count.
-- Output is a flat BigInt64Array ordered by window, then channel. Each four-word record is [minimum, maximum, sum of squares, sample count]. For RMS use the square root of energy divided by count, with a floating-point division. Keep energy in integer form until conversion to avoid premature rounding. Across unequal windows (for example a short final window), add the energy and count fields from every record first and divide once by the total count; do not average the per-window RMS values, which would weight the short window too heavily. Records with energy 25 over 2 frames and energy 0 over 1 frame give `sqrt((25 + 0) / (2 + 1)) = sqrt(25 / 3) ≈ 2.887`.
+- Output is a flat BigInt64Array ordered by window, then channel. Each four-word record is [minimum, maximum, sum of squares, sample count]. For RMS use the square root of energy divided by count, with a floating-point division. Keep energy in integer form until conversion to avoid premature rounding.
 - `reduce(records, channels, factor)` combines consecutive groups of windows independently per channel. Each input window must have the same positive count across channels. Merging complete uniform windows with an optional short final window equals computing the coarser windows directly. For nonuniform records, grouping is by record position.
 - The kernel checks shape, count, extrema ordering, PCM range and energy bounds. It cannot establish that records came from real samples. Empty input gives an empty result. The limit is 2,147,483,647 input elements and at most that many summarized frames per channel. This interface consumes decoded samples. It does not parse media containers.
 - For C, allocate 4 × channels × ceil(input frames / frames per bin) int64 elements. For reduction, substitute the input window count and reduction factor. Both exports return the number of output windows per channel, or −1 on invalid input. Only the written prefix is valid.
+
+## RMS across unequal windows
+
+For mono samples, add each window’s energy and sample count before dividing once. Averaging window RMS values would give a short final window too much weight. After the Node example, try these three samples.
+
+```js
+function rms(records) {
+  let energy = 0n, count = 0n
+  for (let i = 0; i < records.length; i += 4) {
+    energy += records[i + 2]
+    count += records[i + 3]
+  }
+  return count ? Math.sqrt(Number(energy) / Number(count)) : null
+}
+const windows = lib.envelope(Int16Array.of(3, 4, 0), 1, 2)
+console.log(rms(windows)) // sqrt(25 / 3), about 2.887
+console.log(rms(lib.reduce(windows, 1, 2)) === rms(windows)) // true
+console.log(rms(new BigInt64Array())) // null
+```
 
 ## Build from source
 
