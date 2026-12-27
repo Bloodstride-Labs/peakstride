@@ -4,7 +4,9 @@ const ctx = document.querySelector('canvas').getContext('2d')
 const sample = Int16Array.from({length:8192},(_,i) =>
   i===2048 ? -32768 : Math.round(28500*Math.sin(i/26)*Math.exp(-Math.abs(i-2048)/1230)))
 const noise = Int16Array.from(sample,(_,i)=>((i*193*i+7*i)%3701)-1850)
-const inputs = [sample,noise,new Int16Array(sample.length)]
+const impulse = new Int16Array(sample.length)
+impulse[4095] = -32768
+const inputs = [sample,noise,new Int16Array(sample.length),impulse]
 try {
   const lib = await createPeakstride()
   const raw = inputs.map(a=>lib.envelope(a,1,8))
