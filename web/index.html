@@ -11,7 +11,7 @@
 <script type="module" src="./demo.mjs"></script>
 </head>
 <body>
-<header><a href="https://bloodstride-labs.vercel.app/">← Bloodstride Labs</a><a href="https://github.com/Bloodstride-Labs/peakstride">GitHub ↗</a></header>
+<header><a href="https://bloodstride-labs.vercel.app/">← Bloodstride Labs</a><a href="#benchmarks">Benchmarks ↓</a><a href="https://github.com/Bloodstride-Labs/peakstride">GitHub ↗</a></header>
 <main>
   <div class="title"><img src="./mark.svg" width="60" height="60" alt=""><h1>Peakstride</h1></div>
   <p>See how much detail survives a wider window. Blood summarizes the minimum, maximum and energy of each group of samples.</p>
@@ -25,6 +25,24 @@
     <dl><div><dt>Windows</dt><dd id="m0">—</dd></div><div><dt>Peak magnitude</dt><dd id="m1">—</dd></div><div><dt>RMS</dt><dd id="m2">—</dd></div></dl>
   </section>
   <p role="status" id="status">Loading the Blood WebAssembly module…</p>
+<!-- comparisons -->
+<section class="bench" id="benchmarks" aria-labelledby="bench-heading">
+    <h2 id="bench-heading">Competitor comparison</h2>
+    <p>Median / p95 in microseconds. The lowest median in each row is highlighted.</p>
+    <div class="scroll" role="region" tabindex="0" aria-label="Native results in microseconds">
+      <table><thead><tr><th scope="col">Workload</th><th scope="col">Peakstride</th><th scope="col">NumPy reshape</th><th scope="col">NumPy reduceat</th></tr></thead>
+      <tbody><tr><th scope="row">Mono · 64 frames</th><td class="best">1,715.0 / 2,206.8</td><td>3,532.5 / 4,028.6</td><td>6,704.4 / 9,103.1</td></tr>
+<tr><th scope="row">Mono · 256 frames</th><td class="best">1,661.0 / 2,075.2</td><td>2,307.3 / 2,827.3</td><td>5,794.0 / 8,303.0</td></tr>
+<tr><th scope="row">Stereo · 64 frames</th><td class="best">3,197.8 / 3,729.0</td><td>73,090.0 / 82,466.6</td><td>16,452.5 / 24,074.3</td></tr>
+<tr><th scope="row">Stereo · 256 frames</th><td class="best">3,277.0 / 4,209.2</td><td>70,194.7 / 88,558.4</td><td>16,616.2 / 24,276.8</td></tr>
+</tbody></table>
+    </div>
+    <p>Ten seconds of 48 kHz signed 16-bit PCM, with 64 or 256 frames per window. Both NumPy approaches and Peakstride produce identical minima, maxima, 64-bit energy and counts per channel. Reshape uses windowed reductions and einsum. Reduceat processes each channel separately. Peakstride had the lowest median for these four inputs.</p>
+    <p class="meta">Intel Core i5-13420H · Windows 11 · Python 3.12.15 · numpy 2.5.5. Native calls via Python, 101 samples per method. Includes allocation. The interactive demo above uses WebAssembly.</p>
+    <a href="https://github.com/Bloodstride-Labs/peakstride/tree/main/bench">Method and raw samples ↗</a>
+  </section>
+<!-- /comparisons -->
+
   <footer><a href="https://github.com/Bloodstride-Labs/peakstride#readme">Read the API ↗</a><a href="https://bloodstride-labs.vercel.app/contribute?project=peakstride">Start contributing →</a></footer>
 </main>
 </body>

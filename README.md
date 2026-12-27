@@ -66,6 +66,31 @@ node tests/check.mjs
 
 On Windows, replace the shared library output suffix with `.dll`, link with `clang -I. examples/basic.c peakstride.lib -o basic.exe` and run `.\basic.exe`. C slice lengths count elements. Use distinct, non-overlapping output buffers and follow the generated header's aliasing contract.
 
+<!-- comparisons -->
+## Competitor comparison
+
+Median / p95 in microseconds. Lower is better. Intel Core i5-13420H · Windows 11 · Python 3.12.15 · numpy 2.5.5.
+
+| Workload | Peakstride | NumPy reshape | NumPy reduceat |
+|---|---:|---:|---:|
+| Mono · 64 frames | 1,715.0 / 2,206.8 | 3,532.5 / 4,028.6 | 6,704.4 / 9,103.1 |
+| Mono · 256 frames | 1,661.0 / 2,075.2 | 2,307.3 / 2,827.3 | 5,794.0 / 8,303.0 |
+| Stereo · 64 frames | 3,197.8 / 3,729.0 | 73,090.0 / 82,466.6 | 16,452.5 / 24,074.3 |
+| Stereo · 256 frames | 3,277.0 / 4,209.2 | 70,194.7 / 88,558.4 | 16,616.2 / 24,276.8 |
+
+Ten seconds of 48 kHz signed 16-bit PCM, with 64 or 256 frames per window. Both NumPy approaches and Peakstride produce identical minima, maxima, 64-bit energy and counts per channel. Reshape uses windowed reductions and einsum. Reduceat processes each channel separately. Peakstride had the lowest median for these four inputs.
+
+Each method ran six warmups and 101 timed calls in shuffled order. The driver checks each
+result after timing. Measurements include Python calls and output allocation. The host
+was shared and the figures are workload-specific. The browser demo uses WebAssembly.
+The comparison uses native code via Python.
+
+[Raw timings](bench/results.json) · [Runner](bench/compare.py)
+
+After the native build, install the comparison dependencies with `python -m pip install numpy==2.5.5`.
+Run `python bench/compare.py` and `python bench/report.py` from the repository root to regenerate both tables.
+<!-- /comparisons -->
+
 ## Measurement
 
 Run `node tests/bench.mjs`. It prints host details, raw samples, median and p95 in milliseconds for summarizing ten seconds of synthetic 48 kHz stereo in 256-frame windows and reducing those records eightfold. The 51 timed calls per case include adapter copies and allocation. Initialization, input generation and ten warmups are excluded. Compare like workloads on the same host. These figures describe the local setup only.
