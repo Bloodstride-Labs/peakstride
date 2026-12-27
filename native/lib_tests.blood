@@ -1,0 +1,37 @@
+namespace peakstride
+
+test "stereo, signed extrema and partial final window" {
+    let pcm: Vec<i16> = [-32768, 2, 32767, 3, -1, 4]
+    let out = Vec.filled<i64>(16, 0)
+    assert envelope(pcm, 2, 2, mut out) == 2
+    assert out[0] == -32768 && out[1] == 32767
+    assert out[2] == 2147418113 && out[3] == 2
+    assert out[4] == 2 && out[5] == 3 && out[6] == 13
+    assert out[8] == -1 && out[11] == 1 && out[14] == 16
+    let merged = Vec.filled<i64>(8, 0)
+    assert reduce(out, 2, 2, mut merged) == 1
+    let direct = Vec.filled<i64>(8, 0)
+    assert envelope(pcm, 2, 4, mut direct) == 1
+    for k in 0..8u64 { assert merged[k] == direct[k] }
+}
+
+test "reject misalignment, short buffers and impossible records before writing" {
+    let pcm: Vec<i16> = [1, 2, 3]
+    let out = Vec.filled<i64>(4, 7)
+    assert envelope(pcm, 2, 1, mut out) == -1
+    assert envelope(pcm, 0, 1, mut out) == -1
+    assert envelope(pcm, 1, 0, mut out) == -1
+    assert envelope(pcm, 1, 2, mut out) == -1
+    let bad: Vec<i64> = [0, 1, 1, 1, -1, 0, 1073741825, 1]
+    assert reduce(bad, 1, 2, mut out) == -1
+    assert out[0] == 7 && out[3] == 7
+}
+
+test "silence and empty input" {
+    let empty = Vec.filled<i16>(0, 0)
+    let zeros = Vec.filled<i16>(4096, 0)
+    let out = Vec.filled<i64>(4, 9)
+    assert envelope(empty, 1, 2, mut out) == 0
+    assert envelope(zeros, 1, 4096, mut out) == 1
+    assert out[0] == 0 && out[1] == 0 && out[2] == 0 && out[3] == 4096
+}

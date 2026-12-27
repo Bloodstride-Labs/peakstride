@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+let seed = 7811
+function next() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+  return seed
+}
+import {createPeakstride} from '../web/peakstride.mjs'
+const ps=await createPeakstride(await readFile(new URL('../web/peakstride.wasm',import.meta.url)))
+function reference(a, channels, step) {
+  const out=[]
+  for(let offset=0;offset<a.length;offset+=step*channels) {
+    const block=a.subarray(offset,offset+step*channels)
+    for(let ch=0;ch<channels;ch++) {
+      const s=block.filter((_,i)=>i%channels===ch)
+      out.push(Math.min(...s),Math.max(...s),s.reduce((t,v)=>t+v*v,0),s.length)
+    }
+  }
+  return BigInt64Array.from(out,BigInt)
+}
+for(let i=0;i<500;i++) {
+  const c=1+next()%8, frames=next()%331, step=next()%43+1, factor=1+next()%8
+  const a=Int16Array.from({length:frames*c+1},()=>next()>>>16).subarray(1)
+  if(a.length>=2) a.set([-32768,32767])
+  const records=ps.envelope(a,c,step)
+  assert.deepEqual(records,reference(a,c,step))
+  assert.deepEqual(ps.reduce(records,c,factor),reference(a,c,step*factor))
+}
+assert.deepEqual([...ps.envelope(new Int16Array(65536).fill(-32768),1,65536)],[-32768n,-32768n,70368744177664n,65536n])
+for(const args of [[2,1],[0,1],[1,0],[1,1.5],[65,1]])assert.throws(()=>ps.envelope(Int16Array.of(5),...args))
+for(const bad of [[1n],[1n,0n,0n,1n],[0n,0n,-1n,1n],[0n,0n,0n,0n]])assert.throws(()=>ps.reduce(BigInt64Array.from(bad),1,2))
+assert.equal(ps.envelope(new Int16Array(),1,3).length,0)
+console.log('500 PCM layouts, direct and reduced results, 64-bit energy and rejection checks passed')
