@@ -1,0 +1,5 @@
+Package {
+    name: "peakstride"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["ps_envelope", "ps_reduce"] }
+}

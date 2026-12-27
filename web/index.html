@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peakstride · PCM waveforms · Bloodstride Labs</title>
+<meta name="description" content="Inspect exact min, max and energy across PCM16 waveform windows.">
+<base href="./">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./demo.mjs"></script>
+</head>
+<body>
+<header><a href="https://bloodstride-labs.vercel.app/">← Bloodstride Labs</a><a href="https://github.com/Bloodstride-Labs/peakstride">GitHub ↗</a></header>
+<main>
+  <div class="title"><img src="./mark.svg" width="60" height="60" alt=""><h1>Peakstride</h1></div>
+  <p>See how much detail survives a wider window. Blood summarizes the minimum, maximum and energy of each group of samples.</p>
+  <section aria-label="Interactive example">
+    <div class="figure"><canvas width="1080" height="360" aria-label="PCM waveform from negative to positive peak for each window"></canvas></div>
+    <div class="controls">
+      <label for="amount">Frames per window</label><output id="value" for="amount"></output>
+      <input id="amount" type="range" min="0" max="9" value="3" disabled>
+      <label for="signal">Input</label><select id="signal" disabled><option>Transient</option><option>Low-level noise</option><option>Silence</option></select>
+    </div>
+    <dl><div><dt>Windows</dt><dd id="m0">—</dd></div><div><dt>Peak magnitude</dt><dd id="m1">—</dd></div><div><dt>RMS</dt><dd id="m2">—</dd></div></dl>
+  </section>
+  <p role="status" id="status">Loading the Blood WebAssembly module…</p>
+  <footer><a href="https://github.com/Bloodstride-Labs/peakstride#readme">Read the API ↗</a><a href="https://bloodstride-labs.vercel.app/contribute?project=peakstride">Start contributing →</a></footer>
+</main>
+</body>
+</html>

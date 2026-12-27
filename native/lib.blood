@@ -1,0 +1,84 @@
+namespace peakstride
+
+// PCM16 energy per sample is at most 2^30. Limit each output to 2^31-1 samples.
+priv const LIMIT: u64 = 2147483647
+
+// Emit records ordered by bin, then channel. Each record is
+// [minimum, maximum, sum of squares, sample count].
+@export("ps_envelope")
+pub fn envelope(pcm: [i16], channels: u32, frames_per_bin: u32, mut out: [i64]) -> i32 {
+    let c = channels.to_u64()
+    let step = frames_per_bin.to_u64()
+    if c == 0 || c > 64 || step == 0 || pcm.len % c != 0 || pcm.len > LIMIT { return -1 }
+    let frames = pcm.len / c
+    let bins = (frames + step - 1) / step
+    if out.len < bins * c * 4 { return -1 }
+    for b in 0..bins {
+        let start = b * step
+        let stop = std.num.min(start + step, frames)
+        for ch in 0..c {
+            let lo: i64 = 32767
+            let hi: i64 = -32768
+            let energy: i64 = 0
+            for frame in start..stop {
+                let sample = pcm[frame * c + ch].to_i64()
+                lo = std.num.min(lo, sample)
+                hi = std.num.max(hi, sample)
+                energy += sample * sample
+            }
+            let ix = 4 * (b * c + ch)
+            out[ix] = lo
+            out[ix + 1] = hi
+            out[ix + 2] = energy
+            out[ix + 3] = (stop - start).to_i64()
+        }
+    }
+    bins.to_i32()
+}
+
+// Validate before writing. Bounds keep all subsequent arithmetic in range,
+// including when the source records come from a file or another program.
+@export("ps_reduce")
+pub fn reduce(records: [i64], channels: u32, factor: u32, mut out: [i64]) -> i32 {
+    let c = channels.to_u64()
+    let step = factor.to_u64()
+    if c == 0 || c > 64 || step == 0 || records.len % (c * 4) != 0 || records.len > LIMIT { return -1 }
+    let frames = records.len / (c * 4)
+    let bins = (frames + step - 1) / step
+    if out.len < bins * c * 4 { return -1 }
+    let total: i64 = 0
+    for frame in 0..frames {
+        let count = records[4 * frame * c + 3]
+        if count <= 0 || count > 2147483647 { return -1 }
+        total += count
+        if total > 2147483647 { return -1 }
+        for ch in 0..c {
+            let ix = 4 * (frame * c + ch)
+            if records[ix] < -32768 || records[ix + 1] > 32767 || records[ix] > records[ix + 1] ||
+               records[ix + 2] < 0 || records[ix + 2] > count * 1073741824 || records[ix + 3] != count { return -1 }
+        }
+    }
+    for b in 0..bins {
+        let start = b * step
+        let stop = std.num.min(start + step, frames)
+        for ch in 0..c {
+            let lo: i64 = 32767
+            let hi: i64 = -32768
+            let energy: i64 = 0
+            let count: i64 = 0
+            for k in start..stop {
+                let ix = 4 * (k * c + ch)
+                lo = std.num.min(lo, records[ix])
+                hi = std.num.max(hi, records[ix + 1])
+                energy += records[ix + 2]
+                count += records[ix + 3]
+            }
+            let dst = 4 * (b * c + ch)
+            out[dst] = lo
+            out[dst + 1] = hi
+            out[dst + 2] = energy
+            out[dst + 3] = count
+        }
+    }
+    bins.to_i32()
+}
