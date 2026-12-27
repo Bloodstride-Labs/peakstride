@@ -1,6 +1,6 @@
 import {createPeakstride} from './peakstride.mjs'
 const get = id => document.getElementById(id)
-const ctx = document.querySelector('canvas').getContext('2d')
+const ctx = document.querySelector('.figure canvas').getContext('2d')
 const sample = Int16Array.from({length:8192},(_,i) =>
   i===2048 ? -32768 : Math.round(28500*Math.sin(i/26)*Math.exp(-Math.abs(i-2048)/1230)))
 const noise = Int16Array.from(sample,(_,i)=>((i*193*i+7*i)%3701)-1850)
