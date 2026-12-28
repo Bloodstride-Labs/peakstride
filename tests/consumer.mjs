@@ -14,6 +14,14 @@ for(const [i,{step,count}] of levels.entries()){
   assert.deepEqual(actual.records,api.envelope(pcm,2,step))
   assert.equal(actual.endFrame,103)
 }
+const tailLevel=levels[0],tailFirst=tailLevel.count-2,tailStep=tailLevel.step
+const tailRange=await readRange('check.peaks',0,tailFirst,2)
+assert.equal(tailRange.channels,2)
+assert.equal(tailRange.step,tailStep)
+assert.equal(tailRange.firstFrame,tailFirst*tailStep)
+assert.equal(tailRange.endFrame,103)
+assert.deepEqual(tailRange.records,api.envelope(pcm,2,tailStep).slice(tailFirst*8,(tailFirst+2)*8))
+await assert.rejects(readRange('check.peaks',0,tailLevel.count-1,2),RangeError)
 await assert.rejects(saveIndex('check.peaks',pcm,2,7))
 await truncate('check.peaks',32)
 await assert.rejects(readRange('check.peaks',0,0,1))
