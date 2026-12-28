@@ -198,3 +198,16 @@ Open a local .peaks file in the browser demo. Use the buttons or focus the wavef
 ## Find quiet ranges in an audio stream
 
 Call `api.silence(channels,256,{threshold:100,minimum:1024})` and collect the ranges returned from every push and the final finish. The threshold is RMS amplitude in signed PCM16 units. A bin is quiet only when every channel is at or below the threshold. Adjacent quiet bins merge across chunk boundaries. The last partial bin contributes its actual frame count. Ranges are half-open frame offsets, with resolution limited to one bin. This detects low energy and does not classify speech.
+
+## Build a waveform index from a stream
+
+```js
+import {saveStream} from './node.mjs'
+async function* samples() {
+  yield Int16Array.of(1, -1, 2, -2)
+  yield Int16Array.of(3, -3)
+}
+const levels = await saveStream('stereo.peaks', samples(), 2, 2)
+```
+
+Feed whole interleaved PCM16 frames. The first pass streams base bins to a private file alongside the destination. Coarser levels read bounded blocks from the preceding level. No second PCM pass is needed. Use an AbortSignal in the fifth argument for cancellation between reads and writes. Output is limited to 128 MiB and each base window to 1,048,576 samples. Publication requires hard links and refuses existing destinations. A failed source leaves no published index.

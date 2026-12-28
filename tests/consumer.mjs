@@ -44,3 +44,19 @@ const stalled={size:file.size,slice(a,b){
   return {async arrayBuffer(){late.abort();return file.slice(a,b).arrayBuffer()}}
 }}
 await assert.rejects(viewport(stalled,{signal:late.signal}),{name:'AbortError'})
+
+import {saveStream} from '@bloodstride-labs/peakstride'
+import {readdir} from 'node:fs/promises'
+{
+  const chunks=[signal.slice(0,20),signal.slice(20,32),signal.slice(32)]
+  await saveStream('stream.peaks',chunks,2,8)
+  assert.deepEqual(await readFile('stream.peaks'),await readFile('tail.peaks'))
+  await assert.rejects(saveStream('stream.peaks',chunks,2,8),{code:'EEXIST'})
+  async function* broken(){yield signal;throw Error('input ended early')}
+  await assert.rejects(saveStream('bad.peaks',broken(),2,8),/input ended early/)
+  await assert.rejects(saveStream('bad.peaks',[],1))
+  const ctrl=new AbortController()
+  async function* interrupted(){yield signal;ctrl.abort();yield signal}
+  await assert.rejects(saveStream('bad.peaks',interrupted(),2,8,{signal:ctrl.signal}),{name:'AbortError'})
+  assert.ok(!(await readdir('.')).some(name=>name==='bad.peaks'||name.startsWith('.peakstride-')))
+}
