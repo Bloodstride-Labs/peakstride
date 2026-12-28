@@ -159,3 +159,54 @@ export async function viewport(file,{start=0,end,pixels=1024,signal}={}){
   for(let i=0;i<records.length;i++)records[i]=view.getBigInt64(i*8,true)
   return {records,frames,channels,level,step:stride,firstFrame:first*stride,endFrame:Math.min(frames,last*stride)}
 }
+
+// Use a strong ETag so a viewport never combines two generations of an index.
+export async function remoteViewport(url,{fetch:request=globalThis.fetch,signal,maxBytes=8388608,...options}={}){
+  const target=new URL(url)
+  if(!['https:','http:'].includes(target.protocol)||target.username||target.password)
+    throw TypeError('Use an HTTP(S) index URL without credentials')
+  if(!Number.isSafeInteger(maxBytes)||maxBytes<24||maxBytes>134217728)throw RangeError('Invalid byte budget')
+  let size,version,remaining=maxBytes
+  async function range(first,end){
+    signal?.throwIfAborted()
+    const length=end-first
+    if(length>remaining)throw RangeError('Viewport exceeds byte budget')
+    const headers={Range:'bytes='+first+'-'+(end-1)}
+    if(version)headers['If-Match']=version
+    const response=await request(target.href,{headers,credentials:'omit',redirect:'error',signal})
+    const tag=response.headers.get('etag'),encoding=response.headers.get('content-encoding')
+    const parts=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('content-range')||'')
+    const declared=response.headers.get('content-length')
+    if(response.status!==206||!response.body||!parts||+parts[1]!==first||+parts[2]!==end-1||
+       +parts[3]<end||+parts[3]>134217728||(size!==undefined&&+parts[3]!==size)||
+       !tag||!/^"[^"]*"$/.test(tag)||(version!==undefined&&version!==tag)||
+       (encoding&&encoding!=='identity')||(declared!==null&&Number(declared)!==length)){
+      await response.body?.cancel()
+      throw Error('Expected an exact identity-encoded range with a stable strong ETag')
+    }
+    version=tag
+    size=+parts[3]
+    remaining-=length
+    const reader=response.body.getReader(),result=new Uint8Array(length)
+    let at=0
+    try{
+      for(;;){
+        signal?.throwIfAborted()
+        const {value,done}=await reader.read()
+        if(done)break
+        if(value.byteLength>length-at)throw Error('Oversized range response')
+        result.set(value,at)
+        at+=value.byteLength
+      }
+      if(at!==length)throw Error('Truncated range response')
+      return result.buffer
+    }catch(error){
+      await reader.cancel().catch(()=>{})
+      throw error
+    }finally{reader.releaseLock()}
+  }
+  const header=await range(0,24)
+  return viewport({size,slice(start,end){
+    return {arrayBuffer:()=>start===0&&end===24?header:range(start,end)}
+  }},{...options,signal})
+}
