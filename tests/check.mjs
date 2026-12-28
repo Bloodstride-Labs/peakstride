@@ -50,3 +50,15 @@ console.log('500 PCM layouts, direct and reduced results, 64-bit energy and reje
   }
   assert.throws(()=>api.stream(2,8).push(Int16Array.of(1)))
 }
+
+{
+  const signal=Int16Array.of(0,0,0,0,0,0,0,32767,0,0,0,0,0,0)
+  for(let n=0;n<=signal.length;n+=2){
+    const detector=ps.silence(2,2,{minimum:2})
+    const result=[...detector.push(signal.slice(0,n)),...detector.push(signal.slice(n)),...detector.finish()]
+    assert.deepEqual(result,[{start:0,end:2},{start:4,end:7}])
+    assert.deepEqual(detector.finish(),[])
+    detector.reset()
+    assert.deepEqual(detector.push(Int16Array.of(0,0)),[])
+  }
+}

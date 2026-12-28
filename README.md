@@ -194,3 +194,7 @@ Call `await readRange(path, level, firstBin, binCount)` to fetch only the reques
 ## Read a visible waveform range
 
 Open a local .peaks file in the browser demo. Use the buttons or focus the waveform and press +, −, Left, Right or Home. The exported `viewport(file,{start,end,pixels,signal})` accepts a File or Blob and a half-open frame interval. It selects the coarsest level retaining at least one bin per requested pixel when available. A lookup reads the header and only overlapping bins. Boundary bins can extend beyond the viewport. Aborted requests discard pending results. The reader validates layout and size, not waveform content.
+
+## Find quiet ranges in an audio stream
+
+Call `api.silence(channels,256,{threshold:100,minimum:1024})` and collect the ranges returned from every push and the final finish. The threshold is RMS amplitude in signed PCM16 units. A bin is quiet only when every channel is at or below the threshold. Adjacent quiet bins merge across chunk boundaries. The last partial bin contributes its actual frame count. Ranges are half-open frame offsets, with resolution limited to one bin. This detects low energy and does not classify speech.
