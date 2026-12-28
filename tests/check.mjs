@@ -31,3 +31,22 @@ for(const args of [[2,1],[0,1],[1,0],[1,1.5],[65,1]])assert.throws(()=>ps.envelo
 for(const bad of [[1n],[1n,0n,0n,1n],[0n,0n,-1n,1n],[0n,0n,0n,0n]])assert.throws(()=>ps.reduce(BigInt64Array.from(bad),1,2))
 assert.equal(ps.envelope(new Int16Array(),1,3).length,0)
 console.log('500 PCM layouts, direct and reduced results, 64-bit energy and rejection checks passed')
+
+{
+  const {createPeakstride}=await import('../web/peakstride.mjs')
+  const {readFile}=await import('node:fs/promises')
+  const api=await createPeakstride(await readFile(new URL('../web/peakstride.wasm',import.meta.url)))
+  for(const channels of [1,2,6]){
+    const signal=Int16Array.from({length:channels*97},(_,i)=>i%2?32767:-32768+i)
+    const expected=api.envelope(signal,channels,16)
+    const stream=api.stream(channels,16)
+    for(let i=0;i<=97;i++){
+      stream.reset()
+      assert.deepEqual([...stream.push(signal.subarray(0,i*channels)),
+        ...stream.push(signal.subarray(i*channels)),...stream.finish()],[...expected])
+      assert.equal(stream.finish().length,0)
+      assert.throws(()=>stream.push(signal))
+    }
+  }
+  assert.throws(()=>api.stream(2,8).push(Int16Array.of(1)))
+}

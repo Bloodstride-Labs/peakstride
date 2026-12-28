@@ -1,0 +1,26 @@
+{
+  "name": "@bloodstride-labs/peakstride",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/peakstride",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/waveform.mjs",
+    "./kernel.wasm": "./web/peakstride.wasm",
+    "./browser": "./web/peakstride.mjs"
+  },
+  "files": [
+    "web/peakstride.wasm",
+    "tools/waveform.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/workbench/bridge.mjs",
+    "web/peakstride.mjs"
+  ]
+}
