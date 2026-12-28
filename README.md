@@ -9,6 +9,13 @@ Build **multichannel PCM16 waveform summaries** for editors and audio previews. 
 
 [Interactive demo](https://bloodstride-labs.vercel.app/peakstride) · [Getting involved](CONTRIBUTING.md) · [Kernel](native/lib.blood) · [C header](peakstride.h)
 
+
+**[Open the workbench · Index a WAV recording](https://peakstride-two.vercel.app/workbench/)**
+
+Preview a channel’s waveform, find loud peaks and export exact window records for every channel. Choose an uncompressed little-endian PCM16 WAV up to 16 MiB. The preview uses a synthetic test signal until you choose a file.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Extract per-channel waveform peaks from PCM16 WAV files
 
 Build a JSON waveform index from a WAV file. Preserve the exact final frame count and energy for each channel so editors can display peaks without decoding the audio again.
