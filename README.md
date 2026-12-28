@@ -9,6 +9,18 @@ Build **multichannel PCM16 waveform summaries** for editors and audio previews. 
 
 [Interactive demo](https://bloodstride-labs.vercel.app/peakstride) · [Getting involved](CONTRIBUTING.md) · [Kernel](native/lib.blood) · [C header](peakstride.h)
 
+## Extract per-channel waveform peaks from PCM16 WAV files
+
+Build a JSON waveform index from a WAV file. Preserve the exact final frame count and energy for each channel so editors can display peaks without decoding the audio again.
+
+~~~sh
+node tools/waveform.mjs examples/input.wav 2
+~~~
+
+Run from the repository root with Node.js 22 or newer. The result goes to standard output. Redirect it to a new file to use it in another tool. The command accepts regular files up to 64 MiB. The optional integer is frames per bin, default 1024. Use little-endian RIFF with one PCM16 data chunk, 1–64 channels and at most 250,000 channel records. Energy is a decimal string. RMS uses raw sample units.
+
+Import the named function `run` from `./tools/waveform.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Try it
 
 [Download the source](https://github.com/Bloodstride-Labs/peakstride/archive/refs/heads/main.zip) or clone the repository. The WebAssembly build comes with a dependency-free JavaScript adapter. Both the native library and WebAssembly use the same Blood kernel.
