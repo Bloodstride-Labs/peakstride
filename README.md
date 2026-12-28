@@ -190,3 +190,7 @@ Create a session with `const stream = lib.stream(channels, framesPerBin)`. Each 
 Use `const levels = await saveIndex(path, pcm, channels, 256)` from node.mjs for interleaved signed 16-bit samples and a new file. Blood summarizes the PCM once and repeatedly merges adjacent bins including partial tails. The builder holds the PCM and the index in memory. Output is capped at 128 MiB. Use a staging path before distributing the file.
 
 Call `await readRange(path, level, firstBin, binCount)` to fetch only the requested bins. It returns the actual half-open frame range, channel count, step and interleaved BigInt64Array records (minimum, maximum, squared energy, sample count) in source channel order. The PEAKIDX1 header records frame count, channel count, initial step and level count as little-endian uint32 values. Records use little-endian signed 64-bit integers. The reader checks size and layout, not content authenticity.
+
+## Read a visible waveform range
+
+Open a local .peaks file in the browser demo. Use the buttons or focus the waveform and press +, −, Left, Right or Home. The exported `viewport(file,{start,end,pixels,signal})` accepts a File or Blob and a half-open frame interval. It selects the coarsest level retaining at least one bin per requested pixel when available. A lookup reads the header and only overlapping bins. Boundary bins can extend beyond the viewport. Aborted requests discard pending results. The reader validates layout and size, not waveform content.

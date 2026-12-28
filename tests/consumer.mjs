@@ -17,3 +17,30 @@ for(const [i,{step,count}] of levels.entries()){
 await assert.rejects(saveIndex('check.peaks',pcm,2,7))
 await truncate('check.peaks',32)
 await assert.rejects(readRange('check.peaks',0,0,1))
+
+import {viewport} from '@bloodstride-labs/peakstride'
+import {readFile} from 'node:fs/promises'
+const signal=new Int16Array(8194)
+signal[8191]=32767
+await saveIndex('tail.peaks',signal,2,8)
+const file=new Blob([await readFile('tail.peaks')])
+let loaded=0
+const tracked={size:file.size,slice(a,b){loaded+=b-a;return file.slice(a,b)}}
+const tail=await viewport(tracked,{start:4080,end:4097,pixels:8})
+assert.equal(tail.endFrame,4097)
+assert.ok(loaded<file.size/4)
+assert.equal(tail.records[13],32767n)
+const zoomed=await viewport(file,{pixels:50})
+assert.equal(zoomed.step,64)
+assert.deepEqual(zoomed.records,api.envelope(signal,2,64))
+const abort=new AbortController()
+abort.abort()
+await assert.rejects(viewport(file,{signal:abort.signal}),{name:'AbortError'})
+await assert.rejects(viewport(file.slice(0,-1)))
+
+// The viewport used by the demo must reject a superseded request.
+const late=new AbortController()
+const stalled={size:file.size,slice(a,b){
+  return {async arrayBuffer(){late.abort();return file.slice(a,b).arrayBuffer()}}
+}}
+await assert.rejects(viewport(stalled,{signal:late.signal}),{name:'AbortError'})
