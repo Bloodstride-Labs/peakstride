@@ -50,6 +50,39 @@ export async function createPeakstride(source = new URL('./peakstride.wasm', imp
       kernel(...args, channels, step, dst, cap) === bins ? cap : -1)
   }
   return {
+
+    silence(channels,step,{threshold=0,minimum=1}={}){
+      if(!Number.isFinite(threshold)||threshold<0||threshold>32768||
+         !Number.isSafeInteger(minimum)||minimum<1)throw RangeError('Invalid silence policy')
+      const reducer=this.stream(channels,step)
+      let position=0,start=null,finished=false
+      function scan(records,eof){
+        const spans=[]
+        function close(){
+          if(start!==null&&position-start>=minimum)spans.push({start,end:position})
+          start=null
+        }
+        for(let i=0;i<records.length;i+=4*channels){
+          const count=Number(records[i+3])
+          let quiet=true
+          for(let j=0;j<channels;j++){
+            const p=i+4*j
+            if(Number(records[p+2])>threshold*threshold*count)quiet=false
+          }
+          if(quiet){if(start===null)start=position}
+          else close()
+          if(!Number.isSafeInteger(position+count))throw RangeError('Frame count overflow')
+          position+=count
+        }
+        if(eof)close()
+        return spans
+      }
+      return {
+        push(chunk){if(finished)throw Error('Detector finished');return scan(reducer.push(chunk),false)},
+        finish(){if(finished)return [];finished=true;return scan(reducer.finish(),true)},
+        reset(){position=0;start=null;finished=false;reducer.reset()}
+      }
+    },
     envelope(pcm, channels, framesPerBin) {
       if (!(pcm instanceof Int16Array)) throw TypeError('Expected Int16Array')
       return process(pcm, channels, framesPerBin, 1, e.ps_envelope)
