@@ -211,3 +211,7 @@ const levels = await saveStream('stereo.peaks', samples(), 2, 2)
 ```
 
 Feed whole interleaved PCM16 frames. The first pass streams base bins to a private file alongside the destination. Coarser levels read bounded blocks from the preceding level. No second PCM pass is needed. Use an AbortSignal in the fifth argument for cancellation between reads and writes. Output is limited to 128 MiB and each base window to 1,048,576 samples. Publication requires hard links and refuses existing destinations. A failed source leaves no published index.
+
+## Read a remote index in two range requests
+
+`await remoteViewport(url,{start:8192,end:16384,pixels:800,signal})` reads the 24-byte header and selected bins. Supply an absolute, trusted HTTP(S) URL. Requests omit credentials and reject redirects. Serve the file without compression, support byte ranges and If-Match and expose Content-Range, ETag and Content-Encoding to browser clients. Cross-origin hosts must also permit If-Match. A changed strong ETag, a truncated response, an ignored range or an oversized body rejects the result. The default total payload budget is 8 MiB. Abort a superseded request with an AbortSignal.

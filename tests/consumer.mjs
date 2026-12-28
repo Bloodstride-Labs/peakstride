@@ -60,3 +60,39 @@ import {readdir} from 'node:fs/promises'
   await assert.rejects(saveStream('bad.peaks',interrupted(),2,8,{signal:ctrl.signal}),{name:'AbortError'})
   assert.ok(!(await readdir('.')).some(name=>name==='bad.peaks'||name.startsWith('.peakstride-')))
 }
+
+import {remoteViewport} from '@bloodstride-labs/peakstride'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+{
+  const data=await readFile('tail.peaks'),calls=[]
+  const server=createServer((req,res)=>{
+    const [a,b]=req.headers.range.slice(6).split('-').map(Number)
+    calls.push([a,b,req.headers['if-match']])
+    const body=data.subarray(a,b+1)
+    res.writeHead(206,{'Content-Range':'bytes '+a+'-'+b+'/'+data.length,ETag:'"revision1"'})
+    res.end(body)
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const url='http://127.0.0.1:'+server.address().port+'/sound.peaks'
+  try{
+    const r=await remoteViewport(url,{start:4080,end:4097,pixels:8})
+    assert.deepEqual(r.records,tail.records)
+    assert.equal(calls.length,2)
+    assert.deepEqual(calls[0],[0,23,undefined])
+    assert.equal(calls[1][2],'"revision1"')
+    await assert.rejects(remoteViewport(url,{maxBytes:24}),/budget/)
+    await assert.rejects(remoteViewport(url,{fetch:async()=>new Response(data)}),/range/)
+    for(const problem of ['etag','short','bounds','long']){
+      const fake=async(_,opts)=>{
+        const [a,b]=opts.headers.Range.slice(6).split('-').map(Number)
+        const tag=problem==='etag'&&a?'"other"':'"v1"'
+        const value=data.slice(a,b+1)
+        return new Response(problem==='short'?value.slice(1):problem==='long'?data:value,
+          {status:206,headers:{ETag:tag,'Content-Range':'bytes '+(problem==='bounds'?1:a)+'-'+b+'/'+data.length}})
+      }
+      await assert.rejects(remoteViewport(url,{fetch:fake}))
+    }
+  }finally{server.closeAllConnections();server.close()}
+}
