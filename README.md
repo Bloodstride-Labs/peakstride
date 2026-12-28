@@ -182,3 +182,9 @@ The workflow subpath exports run for the file workflow. Use `python tests/packag
 ## Streaming PCM input
 
 Create a session with `const stream = lib.stream(channels, framesPerBin)`. Each `stream.push(chunk)` takes complete interleaved Int16Array frames and returns the same four-word records as envelope for completed bins. Call finish() once to emit any short final bin. A second finish returns no records. Reset before starting a new signal. Between calls only the incomplete bin is retained. Keep each chunk plus pending samples below 64 MiB and within the existing Wasm output budget.
+
+## Seek a waveform without decoding audio again
+
+Use `const levels = await saveIndex(path, pcm, channels, 256)` from node.mjs for interleaved signed 16-bit samples and a new file. Blood summarizes the PCM once and repeatedly merges adjacent bins including partial tails. The builder holds the PCM and the index in memory. Output is capped at 128 MiB. Use a staging path before distributing the file.
+
+Call `await readRange(path, level, firstBin, binCount)` to fetch only the requested bins. It returns the actual half-open frame range, channel count, step and interleaved BigInt64Array records (minimum, maximum, squared energy, sample count) in source channel order. The PEAKIDX1 header records frame count, channel count, initial step and level count as little-endian uint32 values. Records use little-endian signed 64-bit integers. The reader checks size and layout, not content authenticity.
