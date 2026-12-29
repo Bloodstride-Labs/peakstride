@@ -216,3 +216,21 @@ Feed whole interleaved PCM16 frames. The first pass streams base bins to a priva
 ## Read a remote index in two range requests
 
 `await remoteViewport(url,{start:8192,end:16384,pixels:800,signal})` reads the 24-byte header and selected bins. Supply an absolute, trusted HTTP(S) URL. Requests omit credentials and reject redirects. Serve the file without compression, support byte ranges and If-Match and expose Content-Range, ETag and Content-Encoding to browser clients. Cross-origin hosts must also permit If-Match. A changed strong ETag, a truncated response, an ignored range or an oversized body rejects the result. The default total payload budget is 8 MiB. Abort a superseded request with an AbortSignal.
+
+## Reuse waveform data while panning
+
+Create one cache for the viewer and reuse it across calls. Import from the browser module or the Node entry point.
+
+~~~js
+import {createViewportCache, remoteViewport} from './web/peakstride.mjs'
+
+const cache = createViewportCache(2 * 1024 * 1024)
+const first = await remoteViewport(indexUrl, {start: 0, end: 8192, pixels: 800, cache})
+const next = await remoteViewport(indexUrl, {start: 1024, end: 9216, pixels: 800, cache})
+console.log(cache.bytes, cache.maxBytes)
+cache.clear()
+~~~
+
+Each call requests the 24-byte header. A matching URL, strong ETag and file size allow reuse of cached bins. A changed revision invalidates previous blocks for that URL. A fully cached view needs only the header. A partial hit fetches one range between the cached prefix and suffix, which may include cached interior blocks. Each caller gets a fresh record array. Failed or cancelled reads do not insert incomplete data.
+
+The cache evicts least recently used blocks. Its byte limit covers retained response data, excluding metadata, returned records and in-flight reads. It holds up to 512 blocks. A block larger than the limit is read without caching. The default cache holds 8 MiB when explicitly created. Without a cache argument there is no reuse. The per-call maxBytes limit still applies to the full requested view. Use separate caches for different access contexts or custom fetch implementations.

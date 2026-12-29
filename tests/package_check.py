@@ -35,4 +35,6 @@ with tempfile.TemporaryDirectory() as directory:
              '--no-package-lock', str(artifact)], app)
     shutil.copyfile(ROOT / 'tests' / 'consumer.mjs', app / 'consumer.mjs')
     execute(['node', 'consumer.mjs'], app)
+    shutil.copyfile(ROOT / 'tests' / 'cache.mjs', app / 'cache.mjs')
+    execute(['node', 'cache.mjs'], app)
     print(package['name'], meta['version'], len(meta['files']), 'packaged files verified offline')
