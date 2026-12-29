@@ -9,6 +9,9 @@ Build **multichannel PCM16 waveform summaries** for editors and audio previews. 
 
 [Interactive demo](https://bloodstride-labs.vercel.app/peakstride) · [Getting involved](CONTRIBUTING.md) · [Kernel](native/lib.blood) · [C header](peakstride.h)
 
+**Try it offline** · [Find clipped audio in a partial block](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/peakstride/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Check both signed PCM limits and retain the last incomplete block. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `Clipped blocks 0, 2`.
 
 **[Open the workbench · Index a WAV recording](https://peakstride-two.vercel.app/workbench/)**
 

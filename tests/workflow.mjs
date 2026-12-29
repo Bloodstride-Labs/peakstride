@@ -47,3 +47,6 @@ console.log('peakstride workflow checks passed')
     assert.ok(drawn>0)
   }finally{delete globalThis.document}
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')
