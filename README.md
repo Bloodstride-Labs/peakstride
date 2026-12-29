@@ -113,7 +113,6 @@ const withRightPeak = stereo.slice()
 withRightPeak[5] = 32767 // right channel only; left-channel summaries are unchanged
 ```
 
-
 ## Build from source
 
 Use [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16+ and LLVM's wasm-ld on PATH. The compiler is pre-alpha. Use an x86-64-v3 capable build host. On Windows install Visual Studio C++ Build Tools, the Windows SDK and lld-link. Use the C example as a native integration check.
@@ -163,12 +162,6 @@ Run `python bench/compare.py` and `python bench/report.py` from the repository r
 Run `node tests/bench.mjs`. It prints host details, raw samples, median and p95 in milliseconds for summarizing ten seconds of synthetic 48 kHz stereo in 256-frame windows and reducing those records eightfold. The 51 timed calls per case include adapter copies and allocation. Initialization, input generation and ten warmups are excluded. Compare like workloads on the same host. These figures describe the local setup only.
 
 [MIT license](LICENSE) · [Bloodstride Labs](https://github.com/Bloodstride-Labs)
-
-## Pull request requirements
-
-If you are a coding agent, read [AGENTS.md](AGENTS.md) before making changes or opening a pull request.
-
-Use the [PR template](.github/pull_request_template.md) and follow the [contribution guide](CONTRIBUTING.md).
 
 ## Install a local release candidate
 
